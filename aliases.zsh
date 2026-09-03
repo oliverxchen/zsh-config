@@ -41,3 +41,7 @@ bd() {
     command bd "$@"
   fi
 }
+
+listeners() {
+  lsof -nP -iTCP:"$@" -sTCP:LISTEN
+}

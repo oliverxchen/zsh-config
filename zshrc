@@ -169,6 +169,9 @@ esac
 
 
 
+
+
+
 # >>> vim-config additions >>>
 export PATH="/Users/oliverchen/.local/bin:/Users/oliverchen/.local/share/npm/bin:/Users/oliverchen/go/bin:$PATH"
 export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
