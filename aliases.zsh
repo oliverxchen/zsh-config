@@ -23,15 +23,41 @@ gc() {
 }
 
 login_all() {
+  local missing_commands=()
+  for command_name in gcloud firebase; do
+    (( $+commands[$command_name] )) || missing_commands+=("$command_name")
+  done
+  if (( ${#missing_commands[@]} > 0 )); then
+    printf 'Missing commands: %s\n' "${missing_commands[*]}" >&2
+    return 127
+  fi
+
   if ! (gcloud auth application-default login && gcloud auth login && firebase login --reauth); then
     echo "If you get: \`ERROR: There was a problem with web authentication.\`, try to invoke the command \`gcloud auth revoke --all\` and run \`login_all\` again"
   fi
 }
 
-alias docker="podman"
-alias docker_rm="podman ps -aq -f status=exited | xargs -r podman rm"
-alias docker_rmi="podman images -q -f 'dangling=true' | xargs -r podman rmi"
-alias docker_clean="docker_rm && docker_rmi"
+if (( $+commands[podman] )); then
+  alias docker="podman"
+
+  docker_rm() {
+    local container
+    podman ps -aq -f status=exited | while IFS= read -r container; do
+      [[ -n $container ]] && podman rm "$container"
+    done
+  }
+
+  docker_rmi() {
+    local image
+    podman images -q -f 'dangling=true' | while IFS= read -r image; do
+      [[ -n $image ]] && podman rmi "$image"
+    done
+  }
+
+  docker_clean() {
+    docker_rm && docker_rmi
+  }
+fi
 
 bd() {
   if [[ "${1:-}" == "dolt" || "${1:-}" == "bootstrap" ]]; then
@@ -42,6 +68,13 @@ bd() {
   fi
 }
 
-listeners() {
-  lsof -nP -iTCP:"$@" -sTCP:LISTEN
-}
+if (( $+commands[lsof] )); then
+  listeners() {
+    lsof -nP -iTCP:"$@" -sTCP:LISTEN
+  }
+else
+  listeners() {
+    printf 'listeners: lsof is not installed\n' >&2
+    return 127
+  }
+fi

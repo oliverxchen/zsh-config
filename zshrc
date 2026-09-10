@@ -1,6 +1,6 @@
 # OPENSPEC:START
 # OpenSpec shell completions configuration
-fpath=("/Users/oliverchen/.oh-my-zsh/custom/completions" $fpath)
+fpath=("$HOME/.oh-my-zsh/custom/completions" $fpath)
 autoload -Uz compinit
 compinit
 # OPENSPEC:END
@@ -17,8 +17,20 @@ elif [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" 
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-# If you come from bash you might have to change your $PATH.
-export PATH=/Users/oliverchen/src/flutter/bin:$PATH
+# Keep PATH entries unique and add optional local tool directories only when
+# they exist. This works on both macOS and Linux.
+typeset -U path PATH
+path_prepend() {
+  [[ -d "$1" ]] && path=("$1" "${path[@]}")
+}
+
+path_prepend "$HOME/src/flutter/bin"
+path_prepend "$HOME/.local/bin"
+path_prepend "$HOME/.local/share/npm/bin"
+path_prepend "$HOME/.local/share/go-1.27.1/bin"
+path_prepend "$HOME/.local/share/node-v24.20.0/bin"
+path_prepend "$HOME/go/bin"
+path_prepend "$HOME/.cargo/bin"
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
@@ -69,7 +81,7 @@ plugins=(
   zsh-syntax-highlighting
 )
 
-source $ZSH/oh-my-zsh.sh
+source "$ZSH/oh-my-zsh.sh"
 
 # User configuration
 
@@ -92,14 +104,16 @@ alias ohmyzsh="vim ~/.oh-my-zsh"
 
 # CDPATH
 setopt auto_cd
-cdpath=(. $HOME $HOME/src)
+cdpath=(. "$HOME" "$HOME/src")
 
 # Hook direnv into zsh
-eval "$(direnv hook zsh)"
+if (( $+commands[direnv] )); then
+  eval "$(direnv hook zsh)"
+fi
 
 autoload -Uz compinit
 zstyle ':completion:*' menu select
-fpath+=~/.zfunc
+fpath+=("$HOME/.zfunc")
 
 # This speeds up pasting w/ autosuggest
 # https://github.com/zsh-users/zsh-autosuggestions/issues/238
@@ -123,53 +137,56 @@ else
 fi
 
 # To enable GPG signing with git
-export GPG_TTY=$TTY
+export GPG_TTY="${GPG_TTY:-$(tty 2>/dev/null || true)}"
 
+# Google Cloud SDK is installed system-wide on the VPS and may be installed
+# under $HOME on macOS.
+gcloud_sdk_dir="${GCLOUD_SDK_DIR:-$HOME/google-cloud-sdk}"
+if [[ -r "$gcloud_sdk_dir/path.zsh.inc" ]]; then
+  source "$gcloud_sdk_dir/path.zsh.inc"
+fi
+if [[ -r "$gcloud_sdk_dir/completion.zsh.inc" ]]; then
+  source "$gcloud_sdk_dir/completion.zsh.inc"
+fi
 
+# Rustup writes a shell snippet here when it is installed. Fall back to its
+# conventional binary directory if the snippet is not present.
+if [[ -r "$HOME/.cargo/env" ]]; then
+  source "$HOME/.cargo/env"
+else
+  path_prepend "$HOME/.cargo/bin"
+fi
 
-
-# The next line updates PATH for the Google Cloud SDK.
-if [ -f '/Users/oliverchen/google-cloud-sdk/path.zsh.inc' ]; then . '/Users/oliverchen/google-cloud-sdk/path.zsh.inc'; fi
-
-# The next line enables shell command completion for gcloud.
-if [ -f '/Users/oliverchen/google-cloud-sdk/completion.zsh.inc' ]; then . '/Users/oliverchen/google-cloud-sdk/completion.zsh.inc'; fi
-
-# Rust
-export PATH="$HOME/.cargo/env:$PATH"
-
-# Golang
-export PATH="$HOME/go/bin:$PATH"
-
-# uv
-export PATH="/Users/oliverchen/.local/bin:$PATH"
-
-# chromedriver
-export PATH="$PATH":"$HOME/.puppeteer/chromedriver/mac_arm-133.0.6943.141/chromedriver-mac-arm64"
-
-# Java path
-export JAVA_HOME=~/.sdkman/candidates/java/current/
-export PATH=$JAVA_HOME/bin:$PATH
-
-#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
+# SDKMAN and Java are optional local tools.
 export SDKMAN_DIR="$HOME/.sdkman"
-[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
+if [[ -r "$SDKMAN_DIR/bin/sdkman-init.sh" ]]; then
+  source "$SDKMAN_DIR/bin/sdkman-init.sh"
+fi
+if [[ -d "$SDKMAN_DIR/candidates/java/current" ]]; then
+  export JAVA_HOME="$SDKMAN_DIR/candidates/java/current"
+  path_prepend "$JAVA_HOME/bin"
+fi
+# Terraform completion is optional. Use the installed command on either OS.
+if (( $+commands[terraform] )); then
+  autoload -U +X bashcompinit && bashcompinit
+  complete -o nospace -C "$(command -v terraform)" terraform
+fi
+if [[ -d /opt/homebrew/opt/node@24/bin ]]; then
+  path_prepend /opt/homebrew/opt/node@24/bin
+fi
 
-
-autoload -U +X bashcompinit && bashcompinit
-complete -o nospace -C /opt/homebrew/bin/terraform terraform
-export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
-
-# pnpm
-export PNPM_HOME="/Users/oliverchen/Library/pnpm"
-case ":$PATH:" in
-  *":$PNPM_HOME:"*) ;;
-  *) export PATH="$PNPM_HOME:$PATH" ;;
-esac
-# pnpm end
+# pnpm uses different conventional data directories on macOS and Linux.
+if [[ -z ${PNPM_HOME:-} ]]; then
+  if [[ "$OSTYPE" == darwin* ]]; then
+    PNPM_HOME="$HOME/Library/pnpm"
+  else
+    PNPM_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/pnpm"
+  fi
+fi
+export PNPM_HOME
+path_prepend "$PNPM_HOME"
 
 # >>> nvim-config additions >>>
-export PATH="/Users/oliverchen/.local/bin:/Users/oliverchen/.local/share/npm/bin:/Users/oliverchen/.local/share/go-1.27.1/bin:$PATH"
-export PATH="/Users/oliverchen/.local/share/node-v24.20.0/bin:$PATH"
 export EDITOR=nvim
 export VISUAL=nvim
 export GIT_EDITOR=nvim
