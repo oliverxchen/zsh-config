@@ -167,17 +167,12 @@ case ":$PATH:" in
 esac
 # pnpm end
 
-
-
-
-
-
-# >>> vim-config additions >>>
-export PATH="/Users/oliverchen/.local/bin:/Users/oliverchen/.local/share/npm/bin:/Users/oliverchen/go/bin:$PATH"
-export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
+# >>> nvim-config additions >>>
+export PATH="/Users/oliverchen/.local/bin:/Users/oliverchen/.local/share/npm/bin:/Users/oliverchen/.local/share/go-1.27.1/bin:$PATH"
+export PATH="/Users/oliverchen/.local/share/node-v24.20.0/bin:$PATH"
 export EDITOR=nvim
 export VISUAL=nvim
 export GIT_EDITOR=nvim
 alias vim=nvim
 alias vi=nvim
-# <<< vim-config additions <<<
+# <<< nvim-config additions <<<
