@@ -78,3 +78,14 @@ else
     return 127
   }
 fi
+
+add_secret_version() {
+  local project="$1" secret="$2" value
+  read -rs "value?Value for ${project}/${secret}: "
+  printf '\n'
+  printf '%s' "$value" |
+    gcloud secrets versions add "$secret" \
+      --project="$project" \
+      --data-file=-
+  unset value
+}
