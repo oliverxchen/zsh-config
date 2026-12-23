@@ -19,6 +19,12 @@ If that fails, you can allow the default shell with:
 sudo sh -c "echo $(which zsh) >> /etc/shells"
 ```
 
+On macOS, `login_all` schedules **Renew Google Cloud login** in your default
+iCloud Reminders list for 24 hours after Google Cloud sign-in. The first run
+may ask your terminal for permission to control Reminders. Run `login_all`
+when the reminder arrives, since an early sign-in may leave Google's
+reauthentication deadline unchanged.
+
 Inspired by: https://github.com/jotyGill/quickz-sh
 
 Reminder to self, for personal settings:
